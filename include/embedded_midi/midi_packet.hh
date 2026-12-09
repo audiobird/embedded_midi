@@ -16,8 +16,14 @@ public:
     return channel_message_3(0x90, channel, note, velocity);
   }
 
+  // implicit velocity is 0 so we can send note on with 0 velocity
+  static constexpr Raw3ByteMessage note_off(uint8_t channel, uint8_t note) {
+    return channel_message_3(0x90, channel, note, 0);
+  }
+
+  // explicit velocity. send a true note off
   static constexpr Raw3ByteMessage note_off(uint8_t channel, uint8_t note,
-                                            uint8_t velocity = 0) {
+                                            uint8_t velocity) {
     return channel_message_3(0x80, channel, note, velocity);
   }
 
