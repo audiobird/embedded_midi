@@ -4,12 +4,13 @@
 #include <cassert>
 #include <cstdint>
 #include <span>
+#include <utility>
 
 namespace EmbeddedMidi {
 
 struct USBPacket {
   uint8_t cn_cin{};
-  std::array<uint8_t, 3> message;
+  std::array<uint8_t, 3> message{};
 
   USBPacket() = default;
 
@@ -28,11 +29,13 @@ struct USBPacket {
   constexpr uint32_t size() const {
     switch (cn_cin & 0xf) {
     case 0x05:
-    case 0x0F: return 1u;
+    case 0x0F:
+      return 1u;
     case 0x02:
     case 0x06:
     case 0x0C:
-    case 0x0D: return 2u;
+    case 0x0D:
+      return 2u;
     case 0x03:
     case 0x04:
     case 0x07:
@@ -40,13 +43,47 @@ struct USBPacket {
     case 0x09:
     case 0x0A:
     case 0x0B:
-    case 0x0E: return 3u;
-    default:   return 0u;
+    case 0x0E:
+      return 3u;
+    default:
+      return 0u;
     }
   }
 
   constexpr std::span<const uint8_t> as_raw_stream() const {
     return {message.data(), size()};
+  }
+
+  // must be a complete, normalized midi message.
+  // will work with sysex, but will only return the first packet
+  // the rest of the sysex message will be ignored.
+  // 1, 2, or 3 byte midi messages only
+  // for sysex you should use encode_from_sysex()
+  static constexpr USBPacket from_raw_stream(uint8_t cable,
+                                             std::span<const uint8_t> m) {
+    switch (m.size()) {
+    case 1:
+      return from_message(cable, Raw1ByteMessage{m[0]});
+    case 2:
+      return from_message(cable, Raw2ByteMessage{m[0], m[1]});
+    case 3:
+    default:
+      return from_message(cable, Raw3ByteMessage{m[0], m[1], m[2]});
+    }
+  }
+
+  // calls handle_packet with a USBPacket
+  // for each packet required to send the sysex message
+  // sysex must be valid, no checks are made
+  static constexpr void encode_from_sysex(uint8_t cable,
+                                          std::span<const uint8_t> m,
+                                          auto &&handle_packet) {
+    while (m.size()) {
+      const auto ss = m.size() >= 3 ? 3 : m.size();
+      const auto t = from_raw_stream(cable, m.subspan(0, ss));
+      handle_packet(t);
+      m = m.subspan(ss);
+    }
   }
 
   static constexpr USBPacket from_message(uint8_t cable, Raw1ByteMessage m) {
