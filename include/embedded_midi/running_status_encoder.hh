@@ -16,7 +16,7 @@ public:
   // sysex is support, so long as the span starts with 0xf0, and ends with 0xf7
   // or in other words, systex is supported if it's a FULL message
   constexpr std::span<const uint8_t> encode(std::span<const uint8_t> in) {
-    if (in[0] >= 0x80 || in[0] < 0xf0) {
+    if (in[0] >= 0x80 && in[0] < 0xf0) {
       // running status capable channel message
       if (prev_status == in[0]) {
         return in.subspan(1);

@@ -29,13 +29,11 @@ struct USBPacket {
   constexpr uint32_t size() const {
     switch (cn_cin & 0xf) {
     case 0x05:
-    case 0x0F:
-      return 1u;
+    case 0x0F: return 1u;
     case 0x02:
     case 0x06:
     case 0x0C:
-    case 0x0D:
-      return 2u;
+    case 0x0D: return 2u;
     case 0x03:
     case 0x04:
     case 0x07:
@@ -43,10 +41,8 @@ struct USBPacket {
     case 0x09:
     case 0x0A:
     case 0x0B:
-    case 0x0E:
-      return 3u;
-    default:
-      return 0u;
+    case 0x0E: return 3u;
+    default:   return 0u;
     }
   }
 
@@ -62,13 +58,10 @@ struct USBPacket {
   static constexpr USBPacket from_raw_stream(uint8_t cable,
                                              std::span<const uint8_t> m) {
     switch (m.size()) {
-    case 1:
-      return from_message(cable, Raw1ByteMessage{m[0]});
-    case 2:
-      return from_message(cable, Raw2ByteMessage{m[0], m[1]});
+    case 1:  return from_message(cable, Raw1ByteMessage{m[0]});
+    case 2:  return from_message(cable, Raw2ByteMessage{m[0], m[1]});
     case 3:
-    default:
-      return from_message(cable, Raw3ByteMessage{m[0], m[1], m[2]});
+    default: return from_message(cable, Raw3ByteMessage{m[0], m[1], m[2]});
     }
   }
 
@@ -109,7 +102,7 @@ struct USBPacket {
 
   static constexpr USBPacket from_message(uint8_t cable, Raw3ByteMessage m) {
     USBPacket out;
-    if (m[0] >= 0x8) {
+    if (m[0] >= 0x80 && m[0] < 0xf0) {
       out.cn_cin = encoder_cn_cin(cable, m[0] >> 4);
     } else if (m[2] == 0xf7) {
       out.cn_cin = encoder_cn_cin(cable, 0x7);
